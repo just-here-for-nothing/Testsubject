@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forecast Lab: AI weather predictions compared</title>
+<meta name="claude:search" content="A starter website layout for comparing weather forecasts from several AI models. It has a search box, a seven-day chart where each model is a line, a day-by-day table, a list of the models, weather information and an FAQ. Sample data is placeholder. Similar to a weather dashboard or forecast comparison site.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#F2F5F3; --panel:#E4EBE8; --ink:#14232E; --muted:#51656F; --line:#B7C6CB;
+  --cold:#2B6CA3; --warm:#C0432F; --calm:#4B7F52;
+  --head:"Bricolage Grotesque","Trebuchet MS",sans-serif;
+  --body:"Source Serif 4",Georgia,serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --paper:#0F1A22; --panel:#18262F; --ink:#E4EDEF; --muted:#9FB2BA; --line:#2D4350;
+    --cold:#6BB0E6; --warm:#F08A72; --calm:#8CC594;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --paper:#0F1A22; --panel:#18262F; --ink:#E4EDEF; --muted:#9FB2BA; --line:#2D4350;
+  --cold:#6BB0E6; --warm:#F08A72; --calm:#8CC594;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:1.0625rem;line-height:1.65}
+a{color:var(--cold)}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0 0 .5em}
+h1{font-size:clamp(2rem,5.5vw,3.4rem);font-weight:700;max-width:18ch}
+h2{font-size:1.7rem;font-weight:700}
+h3{font-size:1.1rem;font-weight:700}
+p{max-width:68ch;margin:0 0 1em}
+
+/* header */
+header.site{border-bottom:1px solid var(--line)}
+header.site .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+.brand{font-family:var(--head);font-weight:700;font-size:1.2rem;text-decoration:none;color:var(--ink)}
+nav ul{display:flex;flex-wrap:wrap;gap:6px 22px;list-style:none;margin:0;padding:0}
+nav a{color:var(--ink);text-decoration:none;font-family:var(--head);font-weight:500}
+nav a:hover{text-decoration:underline}
+
+/* hero */
+.hero{padding:44px 0 36px}
+.hero p.lead{font-size:1.15rem;color:var(--muted)}
+.search{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 6px}
+.search input{flex:1 1 240px;min-width:0;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.search button,.days button{font-family:var(--head);font-weight:700;font-size:1rem;cursor:pointer}
+.search button{padding:12px 22px;border:0;border-radius:6px;background:var(--ink);color:var(--paper)}
+#status{min-height:1.6em;color:var(--muted);font-size:.95rem;margin:0}
+
+/* chart */
+.chart-box{margin-top:26px;background:var(--panel);border-radius:8px;padding:18px 18px 12px}
+.chart-box .scroll{overflow-x:auto}
+.chart-box svg{display:block;width:100%;min-width:560px;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:8px 0 0;padding:0;list-style:none;font-family:var(--head);font-size:.95rem}
+.legend span.sw{display:inline-block;width:30px;height:0;border-top:3px solid;vertical-align:middle;margin-right:8px}
+
+section{padding:44px 0;border-top:1px solid var(--line)}
+
+/* forecast table */
+.days{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.days button{padding:8px 16px;border:2px solid var(--line);border-radius:6px;background:transparent;color:var(--ink)}
+.days button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.table-scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-family:var(--head);font-weight:700}
+.verdict{margin-top:16px;padding:14px 16px;border-left:5px solid var(--calm);background:var(--panel);max-width:68ch}
+.verdict.mixed{border-color:var(--warm)}
+
+/* models, info */
+dl.models{margin:0;display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:0}
+dl.models dt,dl.models dd{padding:14px 0;border-bottom:1px solid var(--line);margin:0}
+dl.models dt{font-family:var(--head);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.now{background:var(--panel);border-radius:8px;padding:20px}
+.now .big{font-family:var(--head);font-size:3rem;font-weight:700;line-height:1}
+ul.plain{padding-left:1.1em;margin:0}
+ul.plain li{margin-bottom:.5em}
+
+details{border-bottom:1px solid var(--line);padding:14px 0;max-width:72ch}
+summary{cursor:pointer;font-family:var(--head);font-weight:700}
+details p{margin:10px 0 0}
+
+footer{border-top:1px solid var(--line);padding:28px 0 36px;color:var(--muted);font-size:.95rem}
+
+@media (max-width:720px){
+  .two{grid-template-columns:1fr}
+  dl.models{grid-template-columns:1fr}
+  dl.models dt{border-bottom:0;padding-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#top">Team X</a>
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="#forecast">Forecast</a></li>
+        <li><a href="#models">Models</a></li>
+        <li><a href="#info">Weather info</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- 1. HERO: search + the one memorable element, the model comparison chart -->
+  <div class="hero">
+    <div class="wrap">
+      <h1>Website test</h1>
+      <p class="lead">Enter a place.</p>
+
+      <form class="search" id="search" role="search">
+        <label for="place" class="sr" style="position:absolute;left:-9999px">City or place</label>
+        <input id="place" name="place" type="text" placeholder="City or place" autocomplete="off">
+        <button type="submit">Get forecast</button>
+      </form>
+      <p id="status" role="status"></p>
+
+      <div class="chart-box">
+        <div class="scroll"><svg id="chart" viewBox="0 0 760 300" role="img" aria-labelledby="chart-title"><title id="chart-title">Seven-day temperature forecast from three models. The shaded band shows how far the models disagree.</title></svg></div>
+        <ul class="legend" id="legend"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. DAY-BY-DAY FORECAST -->
+  <section id="forecast">
+    <div class="wrap">
+      <h2>Day-by-day comparison</h2>
+      <p>Pick a day to see each model's prediction and how much they disagree.</p>
+      <div class="days" id="days" role="group" aria-label="Choose a day"></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Model</th><th>Temperature</th><th>Chance of rain</th><th>Wind</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+  </section>
+
+  <!-- 3. THE MODELS -->
+  <section id="models">
+    <div class="wrap">
+      <h2>The models behind the forecast</h2>
+      <p>Replace these placeholders with the real models and data sources you use.</p>
+      <dl class="models">
+        <dt>AI model A</dt><dd>Short description: what it is trained on, how often it updates, what it does best.</dd>
+        <dt>AI model B</dt><dd>Short description: its strengths and known weak spots, such as heavy rain or mountains.</dd>
+        <dt>Physics baseline</dt><dd>A traditional numerical weather model, shown so people can compare AI against the standard method.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 4. WEATHER INFORMATION -->
+  <section id="info">
+    <div class="wrap">
+      <h2>Weather information</h2>
+      <div class="two">
+        <div class="now" aria-labelledby="now-h">
+          <h3 id="now-h">Right now in your place</h3>
+          <div class="big">14°C</div>
+          <p style="margin:.4em 0 0">Partly cloudy. Wind 12 km/h. Humidity 58%.</p>
+          <p style="margin:.6em 0 0;color:var(--muted);font-size:.95rem">Sample values. Connect a live weather source to fill this in.</p>
+        </div>
+        <div>
+          <h3>How to read the forecast</h3>
+          <ul class="plain">
+            <li>When the lines sit close together, the models agree and you can plan with more confidence.</li>
+            <li>A wide shaded band means the models disagree. Check again closer to the day.</li>
+            <li>Chance of rain is the odds of rain at that place, not how much of the area will get wet.</li>
+            <li>Forecasts get less reliable the further ahead they look, especially past day five.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. FAQ -->
+  <section id="faq">
+    <div class="wrap">
+      <h2>Questions</h2>
+      <details><summary>Where does the data come from?</summary><p>Add your data sources here, with links to each provider and how often the forecasts refresh.</p></details>
+      <details><summary>Are AI forecasts better than normal ones?</summary><p>Add your own explanation here. A fair answer is that they often match traditional models and are faster to run, but each has cases where it does worse.</p></details>
+      <details><summary>Can I rely on this for safety decisions?</summary><p>No. For storms, floods or other severe weather, follow your national weather service's warnings.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0">Forecast Lab. Sample data only. Replace with live forecasts before publishing.</p>
+  </div>
+</footer>
+
+<script>
+// ---- Sample data: swap for real API results ----
+var DAYS = ["Sat","Sun","Mon","Tue","Wed","Thu","Fri"];
+var MODELS = [
+  {name:"AI model A",       temp:[14,15,17,16,13,12,14], rain:[10,20,35,60,70,40,20], wind:[12,14,16,20,24,18,14], color:"var(--cold)", dash:""},
+  {name:"AI model B",       temp:[13,15,18,17,12,11,13], rain:[15,25,40,70,80,50,25], wind:[11,15,18,22,26,20,15], color:"var(--warm)", dash:"8 5"},
+  {name:"Physics baseline", temp:[15,16,16,15,14,13,15], rain:[10,15,30,50,60,30,15], wind:[13,13,15,18,22,16,13], color:"var(--calm)", dash:"2 5"}
+];
+var sel = 0;
+
+function spread(i){
+  var t = MODELS.map(function(m){return m.temp[i];});
+  return Math.max.apply(null,t) - Math.min.apply(null,t);
+}
+
+function drawChart(){
+  var W=760,H=300,L=44,R=16,T=16,B=36;
+  var all=[].concat.apply([],MODELS.map(function(m){return m.temp;}));
+  var lo=Math.floor(Math.min.apply(null,all))-2, hi=Math.ceil(Math.max.apply(null,all))+2;
+  var x=function(i){return L+(W-L-R)*i/(DAYS.length-1);};
+  var y=function(v){return T+(H-T-B)*(1-(v-lo)/(hi-lo));};
+  var s="";
+  for(var g=lo;g<=hi;g+=2){
+    s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="var(--line)" stroke-width="1"/>';
+    s+='<text x="'+(L-8)+'" y="'+(y(g)+4)+'" text-anchor="end" font-size="12" fill="var(--muted)">'+g+'°</text>';
+  }
+  var top=[],bot=[];
+  DAYS.forEach(function(d,i){
+    var t=MODELS.map(function(m){return m.temp[i];});
+    top.push(x(i)+","+y(Math.max.apply(null,t)));
+    bot.unshift(x(i)+","+y(Math.min.apply(null,t)));
+    s+='<text x="'+x(i)+'" y="'+(H-12)+'" text-anchor="middle" font-size="13" fill="var(--ink)">'+d+'</text>';
+  });
+  s+='<polygon points="'+top.concat(bot).join(" ")+'" fill="var(--ink)" opacity="0.1"/>';
+  MODELS.forEach(function(m){
+    var pts=m.temp.map(function(v,i){return x(i)+","+y(v);}).join(" ");
+    s+='<polyline points="'+pts+'" fill="none" stroke="'+m.color+'" stroke-width="3" stroke-linecap="round"'+(m.dash?' stroke-dasharray="'+m.dash+'"':'')+'/>';
+  });
+  document.getElementById("chart").insertAdjacentHTML("beforeend",s);
+  document.getElementById("legend").innerHTML=MODELS.map(function(m){
+    return '<li><span class="sw" style="border-color:'+m.color+';border-top-style:'+(m.dash?(m.dash.indexOf("2")===0?"dotted":"dashed"):"solid")+'"></span>'+m.name+'</li>';
+  }).join("")+'<li><span class="sw" style="border-color:var(--line);border-top-width:12px;width:22px"></span>Disagreement</li>';
+}
+
+function drawDays(){
+  var box=document.getElementById("days");
+  box.innerHTML="";
+  DAYS.forEach(function(d,i){
+    var b=document.createElement("button");
+    b.type="button"; b.textContent=d;
+    b.setAttribute("aria-pressed", i===sel?"true":"false");
+    b.addEventListener("click",function(){sel=i;drawDays();drawTable();});
+    box.appendChild(b);
+  });
+}
+
+function drawTable(){
+  document.getElementById("rows").innerHTML=MODELS.map(function(m){
+    return "<tr><td>"+m.name+"</td><td>"+m.temp[sel]+"°C</td><td>"+m.rain[sel]+"%</td><td>"+m.wind[sel]+" km/h</td></tr>";
+  }).join("");
+  var sp=spread(sel), v=document.getElementById("verdict");
+  var mixed=sp>2;
+  v.className="verdict"+(mixed?" mixed":"");
+  v.textContent= mixed
+    ? "Models differ by "+sp+"°C on this day. Treat the temperature as uncertain and check again later."
+    : "Models are within "+sp+"°C of each other on this day. Confidence is good.";
+}
+
+document.getElementById("search").addEventListener("submit",function(e){
+  e.preventDefault();
+  var p=document.getElementById("place").value.trim();
+  document.getElementById("status").textContent = p
+    ? "Showing sample data for "+p+". Connect your forecast source here to load real results."
+    : "Enter a city or place to search.";
+});
+
+drawChart(); drawDays(); drawTable();
+</script>
+</body>
+</html>
