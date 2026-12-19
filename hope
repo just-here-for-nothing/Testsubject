@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="HimalayaTrek — Nepal weather, AQI, rain probability, clear sky, and trek suitability forecast with English and Nepali (BS) support." />
+  <title>HimalayaTrek — Weather, AQI &amp; Trek Forecast</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230284c7'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M10 46 L27 20 L37 35 L43 27 L54 46 Z' fill='%23ffffff'/%3E%3Cpath d='M27 20 L32 28 L27 26 L22 29 Z' fill='%23e0f2fe'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var p = JSON.parse(localStorage.getItem('ntw_prefs_v2') || '{}');
+        if (p.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        if (p.lang === 'np') document.documentElement.lang = 'ne';
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+:root {
+  --bg: #f1f5f9;
+  --bg-accent: radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.15), transparent 42%),
+               radial-gradient(circle at 88% 4%, rgba(16, 185, 129, 0.13), transparent 40%);
+  --surface: rgba(255, 255, 255, 0.93);
+  --surface-solid: #ffffff;
+  --surface-soft: #f8fafc;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-subtle: #64748b;
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --primary: #0284c7;
+  --primary-soft: rgba(2, 132, 199, 0.12);
+  --good: #059669;
+  --good-bg: rgba(16, 185, 129, 0.13);
+  --moderate: #d97706;
+  --moderate-bg: rgba(245, 158, 11, 0.15);
+  --bad: #dc2626;
+  --bad-bg: rgba(239, 68, 68, 0.13);
+  --rain: #2563eb;
+  --shadow: 0 12px 32px -14px rgba(15, 23, 42, 0.16);
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
+  --radius: 20px;
+}
+
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --bg-accent: radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.17), transparent 42%),
+               radial-gradient(circle at 88% 4%, rgba(16, 185, 129, 0.14), transparent 40%);
+  --surface: rgba(17, 24, 39, 0.9);
+  --surface-solid: #111827;
+  --surface-soft: #1e293b;
+  --text: #f1f5f9;
+  --text-muted: #cbd5e1;
+  --text-subtle: #94a3b8;
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --primary: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.16);
+  --good: #34d399;
+  --good-bg: rgba(16, 185, 129, 0.18);
+  --moderate: #fbbf24;
+  --moderate-bg: rgba(245, 158, 11, 0.18);
+  --bad: #f87171;
+  --bad-bg: rgba(239, 68, 68, 0.18);
+  --rain: #60a5fa;
+  --shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  background-image: var(--bg-accent);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+button, input { font-family: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.app {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 18px 44px;
+  animation: fadeUp 0.35s ease;
+}
+
+/* Header */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #0284c7, #10b981);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  box-shadow: 0 8px 20px -6px rgba(2, 132, 199, 0.5);
+}
+.brand h1 { margin: 0; font-size: 1.34rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.brand p { margin: 2px 0 0; font-size: 0.82rem; color: var(--text-subtle); }
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+.date-pill:hover { border-color: var(--primary); transform: translateY(-1px); }
+.date-pill .cal-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.toggle-group {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
+  box-shadow: var(--shadow-sm);
+}
+.toggle-btn {
+  border: 0;
+  background: transparent;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.toggle-btn.active {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+}
+
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+.icon-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+
+/* Offline notice */
+.offline-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: var(--moderate-bg);
+  color: var(--moderate);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+/* Toolbar */
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.toolbar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+.search-wrap { position: relative; flex: 1 1 260px; max-width: 380px; }
+.search-input {
+  width: 100%;
+  padding: 10px 14px 10px 38px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  font-size: 0.9rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.search-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-subtle); font-size: 0.95rem; pointer-events: none; }
+.search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 50;
+  overflow: hidden;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.search-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 10px 14px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--border);
+}
+.search-item:last-child { border-bottom: 0; }
+.search-item:hover { background: var(--primary-soft); }
+.search-item span { color: var(--text-subtle); font-size: 0.78rem; }
+.search-empty { padding: 12px 14px; font-size: 0.84rem; color: var(--text-subtle); text-align: center; }
+
+.presets { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.preset-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.preset-btn:hover { border-color: var(--primary); }
+.preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.preset-btn small { opacity: 0.8; font-weight: 500; margin-left: 4px; }
+
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.status-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.source-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.source-live { background: var(--good-bg); color: var(--good); }
+.source-cached { background: var(--moderate-bg); color: var(--moderate); }
+.source-simulation { background: var(--primary-soft); color: var(--primary); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.meta-time { font-size: 0.78rem; color: var(--text-subtle); }
+
+.sim-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sim-label { font-size: 0.74rem; font-weight: 700; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.04em; }
+.sim-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sim-btn:hover { border-color: var(--primary); }
+.sim-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+/* Hero Card */
+.hero {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+.hero-left { display: flex; gap: 18px; align-items: center; }
+
+.gauge { width: 128px; height: 128px; flex-shrink: 0; position: relative; display: grid; place-items: center; }
+.gauge svg { width: 128px; height: 128px; transform: rotate(-90deg); }
+.gauge-bg { fill: none; stroke: var(--border-strong); stroke-width: 11; }
+.gauge-fg { fill: none; stroke-width: 11; stroke-linecap: round; transition: stroke-dashoffset 0.7s ease, stroke 0.3s ease; }
+.gauge-center { position: absolute; text-align: center; line-height: 1.05; }
+.gauge-num { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; }
+.gauge-sub { font-size: 0.72rem; color: var(--text-subtle); font-weight: 600; }
+
+.verdict-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; margin-bottom: 8px; }
+.lvl-good { background: var(--good-bg); color: var(--good); }
+.lvl-moderate, .lvl-caution { background: var(--moderate-bg); color: var(--moderate); }
+.lvl-bad { background: var(--bad-bg); color: var(--bad); }
+
+.hero-title { margin: 0; font-size: 1.48rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.hero-reason { margin: 6px 0 12px; color: var(--text-muted); font-size: 0.9rem; line-height: 1.5; }
+.window-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.altitude-tip {
+  margin-top: 9px;
+  font-size: 0.79rem;
+  color: var(--moderate);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hero-right {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 18px;
+  border-left: 1px solid var(--border);
+}
+.temp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.temp-main { display: flex; align-items: center; gap: 10px; }
+.temp-icon { font-size: 2.55rem; line-height: 1; }
+.temp-val { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.temp-meta { font-size: 0.8rem; color: var(--text-subtle); text-align: right; line-height: 1.48; }
+.temp-meta strong { color: var(--text); }
+
+.breakdown { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.b-item label { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-subtle); font-weight: 600; margin-bottom: 4px; }
+.b-track { height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.b-fill { height: 100%; border-radius: 999px; transition: width 0.55s ease; }
+
+.action-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.share-btn {
+  border: 0;
+  background: linear-gradient(135deg, #0284c7, #0ea5e9);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px -6px rgba(2, 132, 199, 0.55);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.share-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+
+.listen-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.84rem;
+  padding: 10px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+.listen-btn:hover { border-color: var(--primary); }
+.listen-btn.speaking { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+
+/* 4 Decision Cards */
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+.stat-card { display: flex; flex-direction: column; gap: 10px; }
+.stat-card:hover { transform: translateY(-2px); }
+.stat-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.82rem; font-weight: 700; color: var(--text-subtle); }
+.stat-value { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.stat-value.small-text { font-size: 1.12rem; }
+.badge { display: inline-flex; align-items: center; width: fit-content; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; }
+.stat-rows { display: flex; flex-direction: column; gap: 5px; font-size: 0.81rem; color: var(--text-muted); margin-top: auto; padding-top: 6px; border-top: 1px dashed var(--border); }
+.stat-row { display: flex; justify-content: space-between; gap: 8px; }
+.stat-row strong { color: var(--text); }
+.mini-bar { height: 7px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.mini-bar > div { height: 100%; border-radius: 999px; transition: width 0.55s ease; }
+
+/* Middle Grid */
+.grid-mid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 14px; margin-bottom: 18px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.section-head h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+.section-sub { font-size: 0.78rem; color: var(--text-subtle); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.75rem; font-weight: 600; color: var(--text-subtle); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+.chart-box { width: 100%; overflow-x: auto; }
+.chart-svg { width: 100%; min-width: 520px; height: 220px; display: block; }
+.hour-hit { cursor: pointer; }
+.hour-hit:focus { outline: none; fill: rgba(2, 132, 199, 0.08); }
+
+.hour-readout {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  color: var(--text-muted);
+}
+.hour-readout strong { color: var(--text); }
+
+/* Checklist */
+.gear-head-actions { display: flex; align-items: center; gap: 6px; }
+.reset-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+.reset-btn:hover { color: var(--text); border-color: var(--primary); }
+
+.gear-list { display: flex; flex-direction: column; gap: 8px; }
+.gear-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+}
+.gear-item:hover { border-color: var(--primary); }
+.gear-item.checked { opacity: 0.62; text-decoration: line-through; background: var(--good-bg); border-color: transparent; }
+.gear-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  color: #fff;
+}
+.gear-item.checked .gear-check { background: var(--good); border-color: var(--good); }
+
+/* 7-day Outlook */
+.outlook-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+.day-card {
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.day-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.day-name { font-size: 0.78rem; font-weight: 700; color: var(--text-subtle); }
+.day-icon { font-size: 1.55rem; }
+.day-temp { font-size: 0.88rem; font-weight: 800; }
+.day-temp span { font-weight: 500; color: var(--text-subtle); margin-left: 4px; }
+.day-rain { font-size: 0.74rem; color: var(--rain); font-weight: 700; }
+
+.footer { margin-top: 22px; text-align: center; font-size: 0.78rem; color: var(--text-subtle); line-height: 1.5; }
+
+.toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s ease;
+  z-index: 90;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.loading-banner { text-align: center; padding: 32px 18px; font-size: 0.95rem; color: var(--primary); font-weight: 700; }
+
+@media (max-width: 980px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero-right { border-left: 0; padding-left: 0; border-top: 1px solid var(--border); padding-top: 14px; }
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid-mid { grid-template-columns: 1fr; }
+  .outlook-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (max-width: 560px) {
+  .app { padding: 14px 12px 34px; }
+  .hero-left { flex-direction: column; align-items: flex-start; }
+  .grid-4 { grid-template-columns: 1fr; }
+  .outlook-grid { grid-template-columns: repeat(2, 1fr); }
+  .temp-val { font-size: 2.15rem; }
+  .action-row { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+</style>
+</head>
+<body>
+  <div id="app" class="app"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+/* HimalayaTrek — Data, i18n, BS Calendar, Scoring, Gear & Simulation Engine */
+
+window.NTW_DATA = (() => {
+  const CITIES = [
+    { id: 'kathmandu', name: 'Kathmandu', nameNp: 'काठमाडौं', region: 'Bagmati',   elevation: 1400, lat: 27.7172, lon: 85.3240 },
+    { id: 'pokhara',   name: 'Pokhara',   nameNp: 'पोखरा',     region: 'Gandaki',   elevation: 822,  lat: 28.2096, lon: 83.9856 },
+    { id: 'nagarkot',  name: 'Nagarkot',  nameNp: 'नगरकोट',    region: 'Bhaktapur', elevation: 2175, lat: 27.7174, lon: 85.5200 },
+    { id: 'lukla',     name: 'Lukla',     nameNp: 'लुक्ला',     region: 'Khumbu',    elevation: 2860, lat: 27.6869, lon: 86.7314 },
+    { id: 'chitwan',   name: 'Chitwan',   nameNp: 'चितवन',     region: 'Terai',     elevation: 150,  lat: 27.5291, lon: 84.3542 },
+  ];
+
+  // Verified Bikram Sambat month lengths (Baisakh → Chaitra)
+  const BS_YEARS = {
+    2082: { start: '2025-04-14', months: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30] },
+    2083: { start: '2026-04-14', months: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30] },
+    2084: { start: '2027-04-14', months: [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30] },
+  };
+
+  const BS_MONTHS_EN = ['Baisakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+  const BS_MONTHS_NP = ['वैशाख', 'जेठ', 'असार', 'श्रावण', 'भदौ', 'असोज', 'कार्तिक', 'मंसिर', 'पुस', 'माघ', 'फागुन', 'चैत'];
+  const AD_MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const AD_MONTHS_NP = ['जनवरी', 'फेब्रुअरी', 'मार्च', 'अप्रिल', 'मे', 'जुन', 'जुलाई', 'अगस्ट', 'सेप्टेम्बर', 'अक्टोबर', 'नोभेम्बर', 'डिसेम्बर'];
+  const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const DAYS_NP = ['आइत', 'सोम', 'मंगल', 'बुध', 'बिही', 'शुक्र', 'शनि'];
+  const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+
+  const I18N = {
+    en: {
+      brand: 'HimalayaTrek',
+      subtitle: 'Air, Rain & Trek Forecast',
+      searchPlaceholder: 'Search any city or trail...',
+      noResults: 'No matching locations found',
+      useLocation: 'My Location',
+      refresh: 'Refresh',
+      retry: 'Retry Live',
+      live: 'Live',
+      cached: 'Cached (Offline)',
+      simulation: 'Demo Mode',
+      offlineNotice: 'Could not reach live API — showing saved or sample forecast.',
+      updated: 'Updated',
+      simLabel: 'Demo:',
+      simLive: 'Live',
+      simClear: 'Clear Morning',
+      simRain: 'Monsoon Rain',
+      simSmog: 'Heavy Smog',
+      trekScore: 'Trek Suitability Score',
+      outOf: '/ 100',
+      feelsLike: 'Feels like',
+      elevation: 'Elevation',
+      altitudeHigh: 'High altitude trail — pace yourself, layer up, and hydrate early.',
+      altitudeMod: 'Mid-hill elevation — temperatures drop quickly after sunset.',
+      bestWindowTitle: 'Best 3-Hour Trek Window',
+      bestWindowNone: 'No ideal window today — keep trips short and indoor-safe.',
+      shareBrief: 'Share Trek Brief',
+      listenBrief: 'Listen',
+      stopListen: 'Stop',
+      speechUnsupported: 'Voice readout is not supported in this browser.',
+      copied: 'Trek brief copied! Ready for WhatsApp or Viber.',
+      copyFail: 'Could not copy automatically. Please copy manually.',
+      subAqi: 'Air Quality (30%)',
+      subRain: 'Rain Safety (30%)',
+      subClear: 'Clear Sky (20%)',
+      subComfort: 'Comfort (20%)',
+      verdictGreat: 'Great for a Trek / Walk',
+      verdictGood: 'Good — Minor Precautions',
+      verdictCaution: 'Caution — Short Walk Only',
+      verdictAvoid: 'Not Recommended for Trekking',
+      cardAqi: 'AQI Level',
+      cardRain: 'Will It Rain?',
+      cardClear: 'Clear Day & Views',
+      cardSun: 'Daylight & Conditions',
+      rainYes: 'YES — Rain Likely',
+      rainMaybe: 'MAYBE — Possible Showers',
+      rainNo: 'NO — Dry Weather',
+      rainChance: 'Rain chance',
+      rainAmount: 'Expected',
+      nextRain: 'Next rain',
+      noRain24: 'None expected in 24h',
+      clearYes: 'Clear Sky',
+      clearPartly: 'Partly Cloudy',
+      clearCloudy: 'Mostly Cloudy',
+      clearOvercast: 'Overcast / Hazy',
+      cloudCover: 'Cloud cover',
+      visibility: 'Visibility',
+      mountainView: 'Mountain View',
+      sunrise: 'Sunrise',
+      sunset: 'Sunset',
+      daylightLeft: 'Daylight left',
+      afterDark: 'After sunset',
+      wind: 'Wind',
+      humidity: 'Humidity',
+      uv: 'UV Index',
+      aqiGood: 'Good',
+      aqiModerate: 'Moderate',
+      aqiSensitive: 'Sensitive Groups',
+      aqiUnhealthy: 'Unhealthy',
+      aqiVeryUnhealthy: 'Very Unhealthy',
+      aqiHazardous: 'Hazardous',
+      chartTitle: '24-Hour Rain & AQI Outlook',
+      chartRain: 'Rain %',
+      chartAqi: 'US AQI',
+      chartBest: 'Best Window',
+      chartHint: 'Click or use arrow keys on any hour to inspect details',
+      gearTitle: 'Smart Gear & Safety Checklist',
+      gearSubtitle: 'Auto-tailored from live air, rain, UV, and wind',
+      packed: 'packed',
+      resetChecklist: 'Reset',
+      outlookTitle: '7-Day Trek Outlook',
+      today: 'Today',
+      badgeGo: 'Go',
+      badgeCaution: 'Caution',
+      badgeAvoid: 'Avoid',
+      locError: 'Location permission denied or unavailable.',
+      locFound: 'Using your current location',
+      loading: 'Fetching live forecast...',
+      footerNote: 'Powered by Open-Meteo Weather & Air Quality API (free, no key required). Pure HTML, CSS & JavaScript.',
+      reasonGood: 'Clean air, dry skies, and strong visibility make this ideal for outdoor walks or day hikes.',
+      reasonRain: 'Significant rain risk means slippery trails and low visibility. Pack waterproof gear or reschedule.',
+      reasonSmog: 'Elevated air pollution makes heavy breathing risky on climbs. Wear an N95 mask or stay indoors.',
+      reasonBoth: 'Both rain risk and poor air quality are high today. Best to postpone outdoor trekking.',
+      reasonMixed: 'Manageable conditions overall, though wind, clouds, or light haze may affect views and comfort.',
+      gMask: 'N95 / KN95 mask (high PM2.5 / AQI)',
+      gPoncho: 'Rain poncho & waterproof pack cover',
+      gShoes: 'Grip hiking shoes (slippery trail risk)',
+      gSunscreen: 'SPF 50 sunscreen & sunglasses (strong UV)',
+      gThermal: 'Warm thermal layer & beanie (chilly air)',
+      gWind: 'Windbreaker jacket (gusty trail)',
+      gWater: 'Extra water bottle & electrolytes',
+      gLight: 'Headlamp / torch (close to or after sunset)',
+      gCamera: 'Camera ready — crisp Himalayan view window!',
+      gCap: 'Light cap & breathable shirt',
+      wClear: 'Clear sky',
+      wMainlyClear: 'Mainly clear',
+      wPartlyCloudy: 'Partly cloudy',
+      wOvercast: 'Overcast',
+      wFog: 'Fog / haze',
+      wDrizzle: 'Light drizzle',
+      wRain: 'Rain',
+      wHeavyRain: 'Heavy rain',
+      wSnow: 'Snow',
+      wStorm: 'Thunderstorm',
+    },
+    np: {
+      brand: 'हिमालय ट्रेक',
+      subtitle: 'हावा, वर्षा र ट्रेक पूर्वानुमान',
+      searchPlaceholder: 'सहर वा ट्रेक मार्ग खोज्नुहोस्...',
+      noResults: 'कुनै मिल्दो स्थान भेटिएन',
+      useLocation: 'मेरो स्थान',
+      refresh: 'रिफ्रेस',
+      retry: 'लाइभ पुन: प्रयास',
+      live: 'लाइभ',
+      cached: 'क्यास (अफलाइन)',
+      simulation: 'डेमो मोड',
+      offlineNotice: 'लाइभ API जडान हुन सकेन — सेभ गरिएको वा नमुना पूर्वानुमान देखाइएको छ।',
+      updated: 'अपडेट',
+      simLabel: 'डेमो:',
+      simLive: 'लाइभ',
+      simClear: 'सफा बिहान',
+      simRain: 'मनसुन वर्षा',
+      simSmog: 'बाक्लो धुलो/धुवाँ',
+      trekScore: 'ट्रेक उपयुक्तता स्कोर',
+      outOf: '/ १००',
+      feelsLike: 'अनुभव हुने तापक्रम',
+      elevation: 'उचाइ',
+      altitudeHigh: 'उच्च उचाइको मार्ग — बिस्तारै हिँड्नुहोस्, न्यानो कपडा र पर्याप्त पानी बोक्नुहोस्।',
+      altitudeMod: 'मध्यम पहाडी उचाइ — सूर्यास्तपछि तापक्रम छिट्टै घट्छ।',
+      bestWindowTitle: 'आजको उत्कृष्ट ३-घण्टा ट्रेक समय',
+      bestWindowNone: 'आज उपयुक्त समय छैन — बाहिरी यात्रा छोटो राख्नुहोस्।',
+      shareBrief: 'जानकारी सेयर गर्नुहोस्',
+      listenBrief: 'सुन्नुहोस्',
+      stopListen: 'रोक्नुहोस्',
+      speechUnsupported: 'यो ब्राउजरमा आवाज पढ्ने सुविधा उपलब्ध छैन।',
+      copied: 'ट्रेक जानकारी कपी भयो! WhatsApp / Viber मा पठाउन तयार छ।',
+      copyFail: 'कपी हुन सकेन। कृपया म्यानुअली कपी गर्नुहोस्।',
+      subAqi: 'वायु गुणस्तर (३०%)',
+      subRain: 'वर्षा सुरक्षा (३०%)',
+      subClear: 'सफा आकाश (२०%)',
+      subComfort: 'आरामदायक मौसम (२०%)',
+      verdictGreat: 'ट्रेक / पैदल यात्राको लागि उत्कृष्ट',
+      verdictGood: 'राम्रो — सामान्य सावधानी अपनाउनुहोस्',
+      verdictCaution: 'सावधानी — छोटो हिँडाइ मात्र',
+      verdictAvoid: 'आज ट्रेकको लागि उपयुक्त छैन',
+      cardAqi: 'AQI स्तर',
+      cardRain: 'पानी पर्छ कि?',
+      cardClear: 'सफा दिन र दृश्यता',
+      cardSun: 'उज्यालो र अवस्था',
+      rainYes: 'हो — पानी पर्ने सम्भावना उच्च',
+      rainMaybe: 'हुन सक्छ — हल्का वर्षा सम्भव',
+      rainNo: 'पर्दैन — सुक्खा मौसम',
+      rainChance: 'वर्षा सम्भावना',
+      rainAmount: 'अपेक्षित वर्षा',
+      nextRain: 'अर्को वर्षा',
+      noRain24: '२४ घण्टामा वर्षा छैन',
+      clearYes: 'सफा आकाश',
+      clearPartly: 'आंशिक बदली',
+      clearCloudy: 'बढी बदली',
+      clearOvercast: 'पूर्ण बदली / हुस्सु',
+      cloudCover: 'बादलको मात्रा',
+      visibility: 'दृश्यता',
+      mountainView: 'हिमाल देखिने सम्भावना',
+      sunrise: 'सूर्योदय',
+      sunset: 'सूर्यास्त',
+      daylightLeft: 'बाँकी उज्यालो',
+      afterDark: 'सूर्यास्त भइसकेको',
+      wind: 'हावा',
+      humidity: 'आर्द्रता',
+      uv: 'UV सूचकांक',
+      aqiGood: 'राम्रो',
+      aqiModerate: 'मध्यम',
+      aqiSensitive: 'संवेदनशील समूहको लागि कमजोर',
+      aqiUnhealthy: 'अस्वस्थ',
+      aqiVeryUnhealthy: 'अत्यधिक अस्वस्थ',
+      aqiHazardous: 'खतरनाक',
+      chartTitle: '२४-घण्टा वर्षा र AQI पूर्वानुमान',
+      chartRain: 'वर्षा %',
+      chartAqi: 'US AQI',
+      chartBest: 'उत्कृष्ट समय',
+      chartHint: 'विवरण हेर्न कुनै घण्टामा क्लिक गर्नुहोस्',
+      gearTitle: 'स्मार्ट सामग्री र सुरक्षा सूची',
+      gearSubtitle: 'आजको हावा, वर्षा, घाम र AQI अनुसार स्वचालित तयार पारिएको',
+      packed: 'तयार',
+      resetChecklist: 'रिसेट',
+      outlookTitle: '७-दिने ट्रेक पूर्वानुमान',
+      today: 'आज',
+      badgeGo: 'राम्रो',
+      badgeCaution: 'सावधानी',
+      badgeAvoid: 'वर्षा',
+      locError: 'स्थान अनुमति अस्वीकृत वा उपलब्ध छैन।',
+      locFound: 'तपाईंको हालको स्थान प्रयोग गरियो',
+      loading: 'लाइभ पूर्वानुमान लोड हुँदैछ...',
+      footerNote: 'डेटा स्रोत: Open-Meteo API (नि:शुल्क, बिना API Key)। शुद्ध HTML, CSS र JavaScript मा निर्मित।',
+      reasonGood: 'सफा हावा, सुक्खा आकाश र राम्रो दृश्यताले आजको हिँडाइ वा ट्रेक उत्कृष्ट बनाउँछ।',
+      reasonRain: 'वर्षाको उच्च सम्भावनाले बाटो चिप्लो र दृश्यता कम हुन सक्छ। वाटरप्रुफ सामग्री बोक्नुहोस्।',
+      reasonSmog: 'उच्च वायु प्रदूषणले उकालो चढ्दा सास फेर्न गाह्रो हुन सक्छ। N95 मास्क प्रयोग गर्नुहोस्।',
+      reasonBoth: 'आज वर्षा र खराब हावा दुवै जोखिम उच्च छ। ट्रेक अर्को दिन सार्नु उपयुक्त हुन्छ।',
+      reasonMixed: 'समग्रमा ठीकै अवस्था छ, तर हावा, बादल वा हल्का हुस्सुले दृश्यमा असर पर्न सक्छ।',
+      gMask: 'N95 / KN95 मास्क (उच्च PM2.5 / AQI)',
+      gPoncho: 'रेनकोट र वाटरप्रुफ झोला कभर',
+      gShoes: 'राम्रो ग्रिप भएको ट्रेकिङ जुत्ता',
+      gSunscreen: 'SPF 50 सनस्क्रिन र घाम चस्मा (उच्च UV)',
+      gThermal: 'न्यानो थर्मल कपडा र टोपी',
+      gWind: 'विन्डब्रेकर ज्याकेट (तेज हावा)',
+      gWater: 'थप पानी बोतल र इलेक्ट्रोलाइट्स',
+      gLight: 'हेडल्याम्प / टर्च (सूर्यास्त नजिक वा पछि)',
+      gCamera: 'क्यामेरा तयार राख्नुहोस् — हिमाल सफा देखिने सम्भावना!',
+      gCap: 'हलुका टोपी र सजिलो कपडा',
+      wClear: 'सफा आकाश',
+      wMainlyClear: 'मुख्यतया सफा',
+      wPartlyCloudy: 'आंशिक बदली',
+      wOvercast: 'पूर्ण बदली',
+      wFog: 'हुस्सु / कुहिरो',
+      wDrizzle: 'सिमसिमे पानी',
+      wRain: 'वर्षा',
+      wHeavyRain: 'भारी वर्षा',
+      wSnow: 'हिमपात',
+      wStorm: 'मेघगर्जन सहित वर्षा',
+    },
+  };
+
+  function toNepaliDigits(val, lang) {
+    const str = String(val);
+    return lang === 'np' ? str.replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)]) : str;
+  }
+
+  function convertTemp(c, unit) {
+    return unit === 'F' ? Math.round((c * 9) / 5 + 32) : Math.round(c);
+  }
+
+  function formatTemp(c, unit, lang) {
+    return `${toNepaliDigits(convertTemp(c, unit), lang)}°${unit}`;
+  }
+
+  function parseYMD(ymd) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  }
+
+  function adToBs(date) {
+    const targetUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+    const years = Object.keys(BS_YEARS).map(Number).sort((a, b) => a - b);
+    for (const bsYear of years) {
+      const info = BS_YEARS[bsYear];
+      let diffDays = Math.floor((targetUtc - parseYMD(info.start)) / 86400000);
+      const totalDays = info.months.reduce((a, b) => a + b, 0);
+      if (diffDays >= 0 && diffDays < totalDays) {
+        for (let m = 0; m < 12; m++) {
+          if (diffDays < info.months[m]) {
+            return { year: bsYear, month: m, day: diffDays + 1, exact: true };
+          }
+          diffDays -= info.months[m];
+        }
+      }
+    }
+    const approxYear = date.getMonth() > 3 || (date.getMonth() === 3 && date.getDate() >= 14)
+      ? date.getFullYear() + 57
+      : date.getFullYear() + 56;
+    return { year: approxYear, month: (date.getMonth() + 8) % 12, day: date.getDate(), exact: false };
+  }
+
+  function formatDisplayDate(date, calendar, lang) {
+    const dow = lang === 'np' ? DAYS_NP[date.getDay()] : DAYS_EN[date.getDay()];
+    if (calendar === 'BS') {
+      const bs = adToBs(date);
+      const mName = lang === 'np' ? BS_MONTHS_NP[bs.month] : BS_MONTHS_EN[bs.month];
+      return lang === 'np'
+        ? `${dow}, ${mName} ${toNepaliDigits(bs.day, lang)}, ${toNepaliDigits(bs.year, lang)} वि.सं.`
+        : `${dow}, ${mName} ${bs.day}, ${bs.year} BS`;
+    }
+    const mName = lang === 'np' ? AD_MONTHS_NP[date.getMonth()] : AD_MONTHS_EN[date.getMonth()];
+    return lang === 'np'
+      ? `${dow}, ${toNepaliDigits(date.getDate(), lang)} ${mName} ${toNepaliDigits(date.getFullYear(), lang)} ई.सं.`
+      : `${dow}, ${mName} ${date.getDate()}, ${date.getFullYear()} AD`;
+  }
+
+  function weatherInfo(code) {
+    if (code === 0) return { key: 'wClear', icon: '☀️' };
+    if (code === 1) return { key: 'wMainlyClear', icon: '🌤️' };
+    if (code === 2) return { key: 'wPartlyCloudy', icon: '⛅' };
+    if (code === 3) return { key: 'wOvercast', icon: '☁️' };
+    if (code >= 45 && code <= 48) return { key: 'wFog', icon: '🌫️' };
+    if (code >= 51 && code <= 57) return { key: 'wDrizzle', icon: '🌦️' };
+    if (code >= 61 && code <= 65) return { key: 'wRain', icon: code === 65 ? '🌧️' : '🌦️' };
+    if (code >= 66 && code <= 77) return { key: 'wSnow', icon: '❄️' };
+    if (code >= 80 && code <= 82) return { key: 'wHeavyRain', icon: '🌧️' };
+    if (code >= 95) return { key: 'wStorm', icon: '⛈️' };
+    return { key: 'wPartlyCloudy', icon: '⛅' };
+  }
+
+  function aqiCategory(aqi) {
+    if (aqi <= 50)  return { key: 'aqiGood', level: 'good', color: '#10b981' };
+    if (aqi <= 100) return { key: 'aqiModerate', level: 'moderate', color: '#f59e0b' };
+    if (aqi <= 150) return { key: 'aqiSensitive', level: 'caution', color: '#f97316' };
+    if (aqi <= 200) return { key: 'aqiUnhealthy', level: 'bad', color: '#ef4444' };
+    if (aqi <= 300) return { key: 'aqiVeryUnhealthy', level: 'bad', color: '#a855f7' };
+    return { key: 'aqiHazardous', level: 'bad', color: '#9f1239' };
+  }
+
+  function scoreHour(h) {
+    const aqiPts = h.aqi <= 50 ? 100 : h.aqi <= 100 ? 80 : h.aqi <= 150 ? 55 : h.aqi <= 200 ? 30 : 10;
+    const rainPts = h.rainProb <= 10 ? 100 : h.rainProb <= 25 ? 82 : h.rainProb <= 45 ? 55 : h.rainProb <= 70 ? 25 : 8;
+    const cloudPts = Math.max(10, 100 - h.cloud * 0.75);
+    const windPenalty = h.wind > 30 ? 35 : h.wind > 20 ? 18 : 0;
+    const tempPenalty = h.temp < 2 || h.temp > 34 ? 30 : h.temp < 8 || h.temp > 30 ? 12 : 0;
+    const comfortPts = Math.max(10, 100 - windPenalty - tempPenalty);
+    return Math.round(aqiPts * 0.30 + rainPts * 0.30 + cloudPts * 0.20 + comfortPts * 0.20);
+  }
+
+  function evaluateTrek(data) {
+    const cur = data.current;
+    const aqiPts = cur.aqi <= 50 ? 100 : cur.aqi <= 100 ? 80 : cur.aqi <= 150 ? 52 : cur.aqi <= 200 ? 28 : 10;
+    const rainRisk = Math.max(cur.rainProb, data.hourly.slice(0, 6).reduce((m, h) => Math.max(m, h.rainProb), 0));
+    const rainPts = rainRisk <= 10 ? 100 : rainRisk <= 25 ? 82 : rainRisk <= 45 ? 52 : rainRisk <= 70 ? 24 : 8;
+    const visKm = cur.visibility / 1000;
+    const clearPts = Math.round(Math.max(5, Math.min(100, (100 - cur.cloud * 0.7) * 0.65 + Math.min(100, visKm * 5) * 0.35)));
+    const windPen = cur.wind > 32 ? 40 : cur.wind > 22 ? 20 : cur.wind > 15 ? 8 : 0;
+    const tempPen = cur.temp < 0 || cur.temp > 35 ? 38 : cur.temp < 6 || cur.temp > 31 ? 18 : 0;
+    const comfortPts = Math.max(10, 100 - windPen - tempPen);
+
+    const score = Math.round(aqiPts * 0.30 + rainPts * 0.30 + clearPts * 0.20 + comfortPts * 0.20);
+
+    let level = 'bad';
+    let verdictKey = 'verdictAvoid';
+    if (score >= 78) { level = 'good'; verdictKey = 'verdictGreat'; }
+    else if (score >= 60) { level = 'good'; verdictKey = 'verdictGood'; }
+    else if (score >= 42) { level = 'moderate'; verdictKey = 'verdictCaution'; }
+
+    let reasonKey = 'reasonMixed';
+    if (cur.aqi > 120 && rainRisk >= 50) reasonKey = 'reasonBoth';
+    else if (cur.aqi > 120) reasonKey = 'reasonSmog';
+    else if (rainRisk >= 50) reasonKey = 'reasonRain';
+    else if (score >= 72) reasonKey = 'reasonGood';
+
+    const pmPenalty = Math.min(50, cur.pm25 * 0.7);
+    const viewProb = Math.round(Math.max(5, Math.min(98, 100 - cur.cloud * 0.62 - pmPenalty + (visKm > 15 ? 8 : -10))));
+
+    let bestWindow = null;
+    let bestAvg = -1;
+    const hourly = data.hourly;
+    for (let i = 0; i <= hourly.length - 3; i++) {
+      const slice = hourly.slice(i, i + 3);
+      const hr = new Date(slice[0].time).getHours();
+      const daylightBonus = hr >= 5 && hr <= 16 ? 8 : 0;
+      const avg = slice.reduce((s, h) => s + scoreHour(h), 0) / 3 + daylightBonus;
+      if (avg > bestAvg) {
+        bestAvg = avg;
+        bestWindow = { startIdx: i, endIdx: i + 2, start: slice[0].time, end: slice[2].time, score: Math.round(avg - daylightBonus) };
+      }
+    }
+
+    const rainStatus = rainRisk >= 55 || cur.precip > 0.3 ? 'yes' : rainRisk >= 30 ? 'maybe' : 'no';
+    const nextRainHour = hourly.find((h) => h.rainProb >= 45 || h.precip >= 0.4);
+
+    const gear = [];
+    if (cur.aqi > 100 || cur.pm25 > 35) gear.push({ id: 'mask', icon: '😷', key: 'gMask' });
+    if (rainStatus !== 'no') {
+      gear.push({ id: 'poncho', icon: '🧥', key: 'gPoncho' });
+      gear.push({ id: 'shoes', icon: '🥾', key: 'gShoes' });
+    }
+    if (cur.uv >= 5) gear.push({ id: 'sun', icon: '🕶️', key: 'gSunscreen' });
+    if (cur.temp <= 12) gear.push({ id: 'thermal', icon: '🧣', key: 'gThermal' });
+    if (cur.wind >= 18) gear.push({ id: 'wind', icon: '🌬️', key: 'gWind' });
+    gear.push({ id: 'water', icon: '💧', key: 'gWater' });
+    if (viewProb >= 70 && score >= 60) gear.push({ id: 'cam', icon: '📷', key: 'gCamera' });
+    else if (cur.temp > 22 && rainStatus === 'no') gear.push({ id: 'cap', icon: '🧢', key: 'gCap' });
+
+    const sunsetMs = new Date(data.daily[0].sunset).getTime();
+    if (sunsetMs - Date.now() < 2.5 * 3600 * 1000) {
+      gear.push({ id: 'light', icon: '🔦', key: 'gLight' });
+    }
+
+    return {
+      score,
+      level,
+      verdictKey,
+      reasonKey,
+      breakdown: { aqi: Math.round(aqiPts), rain: Math.round(rainPts), clear: Math.round(clearPts), comfort: Math.round(comfortPts) },
+      viewProb,
+      bestWindow,
+      rainStatus,
+      rainRisk: Math.round(rainRisk),
+      nextRainHour,
+      gear,
+    };
+  }
+
+  function buildSimulatedDataset(preset, city) {
+    const now = new Date();
+    now.setMinutes(0, 0, 0);
+    const profiles = {
+      clear: { temp: city.elevation > 2000 ? 11 : 19, feels: city.elevation > 2000 ? 10 : 19, humidity: 44, wind: 8, cloud: 10, visibility: 22000, uv: 6, code: 0, precip: 0, rainProb: 5, aqi: 34, pm25: 8, pm10: 15 },
+      rain:  { temp: city.elevation > 2000 ? 9 : 21,  feels: city.elevation > 2000 ? 7 : 22,  humidity: 92, wind: 24, cloud: 95, visibility: 3800, uv: 2, code: 63, precip: 4.8, rainProb: 88, aqi: 26, pm25: 6, pm10: 11 },
+      smog:  { temp: city.elevation > 2000 ? 14 : 23, feels: city.elevation > 2000 ? 14 : 25, humidity: 60, wind: 5, cloud: 40, visibility: 2400, uv: 4, code: 45, precip: 0, rainProb: 12, aqi: 178, pm25: 98, pm10: 154 },
+    };
+    const p = profiles[preset] || profiles.clear;
+
+    const hourly = Array.from({ length: 24 }, (_, i) => {
+      const t = new Date(now.getTime() + i * 3600000);
+      const hr = t.getHours();
+      const rainProb = preset === 'rain'
+        ? Math.min(98, Math.max(45, p.rainProb + (i < 6 ? 6 : -14) + Math.round(Math.sin(i) * 10)))
+        : preset === 'clear'
+          ? Math.max(0, Math.min(20, p.rainProb + (hr >= 14 && hr <= 17 ? 10 : 0)))
+          : Math.max(5, Math.min(28, p.rainProb + Math.round(Math.cos(i * 0.7) * 8)));
+      const aqi = preset === 'smog'
+        ? Math.max(125, Math.min(220, p.aqi + Math.round(Math.cos(hr * 0.4) * 28)))
+        : Math.max(15, Math.min(85, p.aqi + Math.round(Math.sin(hr * 0.5) * 12)));
+      const cloud = preset === 'rain'
+        ? Math.min(100, Math.max(70, p.cloud - Math.round(i * 0.6)))
+        : preset === 'clear'
+          ? Math.max(5, Math.min(35, p.cloud + (hr >= 13 && hr <= 17 ? 18 : 2)))
+          : Math.max(25, Math.min(65, p.cloud + Math.round(Math.sin(i * 0.5) * 12)));
+      return {
+        time: t.toISOString(),
+        temp: Math.round(p.temp + Math.sin(((hr - 6) * Math.PI) / 12) * 4),
+        rainProb,
+        precip: rainProb > 55 ? Number((rainProb / 22).toFixed(1)) : 0,
+        aqi,
+        cloud,
+        visibility: preset === 'clear' ? 22000 : preset === 'rain' ? 4000 : 2500,
+        wind: Math.max(3, Math.round(p.wind + Math.sin(i * 0.6) * 4)),
+        code: rainProb > 60 ? 63 : cloud > 70 ? 3 : preset === 'smog' ? 45 : 0,
+      };
+    });
+
+    const daily = Array.from({ length: 7 }, (_, d) => {
+      const dt = new Date(now.getTime() + d * 86400000);
+      const sr = new Date(dt); sr.setHours(6, 48, 0, 0);
+      const ss = new Date(dt); ss.setHours(17, 15, 0, 0);
+      const shift = Math.round(Math.sin(d * 1.1) * 2);
+      const rainProbMax = preset === 'rain' ? Math.max(40, 88 - d * 6) : preset === 'clear' ? Math.min(40, 8 + d * 4) : 15 + (d % 3) * 8;
+      return {
+        date: dt.toISOString().slice(0, 10),
+        tempMax: p.temp + 4 + shift,
+        tempMin: p.temp - 5 + shift,
+        rainProbMax,
+        code: rainProbMax > 55 ? 63 : preset === 'smog' ? 45 : rainProbMax > 25 ? 2 : 0,
+        sunrise: sr.toISOString(),
+        sunset: ss.toISOString(),
+      };
+    });
+
+    return { source: 'simulation', preset, updatedAt: new Date().toISOString(), current: { ...p }, hourly, daily };
+  }
+
+  return {
+    CITIES,
+    I18N,
+    DAYS_EN,
+    DAYS_NP,
+    toNepaliDigits,
+    convertTemp,
+    formatTemp,
+    formatDisplayDate,
+    weatherInfo,
+    aqiCategory,
+    scoreHour,
+    evaluateTrek,
+    buildSimulatedDataset,
+  };
+})();
+
+</script>
+  <script>
+/* HimalayaTrek — Finished Pure HTML / CSS / JavaScript App Controller */
+
+(() => {
+  const {
+    CITIES,
+    I18N,
+    DAYS_EN,
+    DAYS_NP,
+    toNepaliDigits,
+    formatTemp,
+    formatDisplayDate,
+    weatherInfo,
+    aqiCategory,
+    evaluateTrek,
+    buildSimulatedDataset,
+  } = window.NTW_DATA;
+
+  const PREFS_KEY = 'ntw_prefs_v2';
+  const CACHE_PREFIX = 'ntw_cache_v2_';
+
+  const savedPrefs = (() => {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; }
+    catch { return {}; }
+  })();
+
+  const state = {
+    lang: savedPrefs.lang || 'en',
+    unit: savedPrefs.unit || 'C',
+    calendar: savedPrefs.calendar || 'BS',
+    theme: savedPrefs.theme || 'light',
+    city: savedPrefs.city || CITIES[0],
+    simMode: 'live', // 'live' | 'clear' | 'rain' | 'smog'
+    data: null,
+    loading: false,
+    apiFailed: false,
+    searchQuery: '',
+    searchResults: [],
+    searchOpen: false,
+    selectedHourIdx: 0,
+    checkedGear: {},
+    speaking: false,
+  };
+
+  let searchTimer = null;
+  let toastTimer = null;
+
+  const rootEl = document.getElementById('app');
+  const toastEl = document.getElementById('toast');
+
+  const t = (key) => I18N[state.lang]?.[key] || I18N.en[key] || key;
+  const n = (val) => toNepaliDigits(val, state.lang);
+  const cityLabel = (city) => (state.lang === 'np' ? (city.nameNp || city.name) : city.name);
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        lang: state.lang,
+        unit: state.unit,
+        calendar: state.calendar,
+        theme: state.theme,
+        city: state.city,
+      }));
+    } catch { /* ignore */ }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[ch]));
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    state.speaking = false;
+  }
+
+  function formatTime(iso) {
+    const d = new Date(iso);
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return `${n(h)}:${n(m)} ${ampm}`;
+  }
+
+  function formatHourShort(iso) {
+    const h = new Date(iso).getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    const hr12 = h % 12 || 12;
+    return `${n(hr12)}${ampm}`;
+  }
+
+  function formatDaylightLeft(sunsetIso) {
+    const diffMin = Math.floor((new Date(sunsetIso).getTime() - Date.now()) / 60000);
+    if (diffMin <= 0) return t('afterDark');
+    const hrs = Math.floor(diffMin / 60);
+    const mins = diffMin % 60;
+    return state.lang === 'np' ? `${n(hrs)} घ ${n(mins)} मि` : `${hrs}h ${mins}m`;
+  }
+
+  async function fetchForecast(city) {
+    stopSpeaking();
+    if (state.simMode !== 'live') {
+      state.apiFailed = false;
+      state.data = buildSimulatedDataset(state.simMode, city);
+      state.selectedHourIdx = 0;
+      render();
+      return;
+    }
+
+    state.loading = true;
+    state.apiFailed = false;
+    render();
+
+    const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}`
+      + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m`
+      + `&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,cloud_cover,visibility,wind_speed_10m,uv_index`
+      + `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max`
+      + `&timezone=auto&forecast_days=7`;
+
+    const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.lat}&longitude=${city.lon}`
+      + `&current=us_aqi,pm2_5,pm10&hourly=us_aqi,pm2_5,pm10&timezone=auto&forecast_days=2`;
+
+    try {
+      const [wRes, aRes] = await Promise.all([fetch(weatherUrl), fetch(aqiUrl)]);
+      if (!wRes.ok || !aRes.ok) throw new Error('API failed');
+      const [w, a] = await Promise.all([wRes.json(), aRes.json()]);
+
+      const nowMs = Date.now();
+      let startIdx = w.hourly.time.findIndex((ts) => new Date(ts).getTime() >= nowMs - 3600000);
+      if (startIdx < 0) startIdx = 0;
+
+      const hourly = [];
+      for (let i = 0; i < 24 && startIdx + i < w.hourly.time.length; i++) {
+        const idx = startIdx + i;
+        const ts = w.hourly.time[idx];
+        const aIdx = a.hourly.time.indexOf(ts);
+        hourly.push({
+          time: ts,
+          temp: Math.round(w.hourly.temperature_2m?.[idx] ?? w.current.temperature_2m ?? 18),
+          rainProb: Math.round(w.hourly.precipitation_probability?.[idx] ?? 0),
+          precip: Number((w.hourly.precipitation?.[idx] ?? 0).toFixed(1)),
+          cloud: Math.round(w.hourly.cloud_cover?.[idx] ?? 0),
+          visibility: Math.round(w.hourly.visibility?.[idx] ?? 12000),
+          wind: Math.round(w.hourly.wind_speed_10m?.[idx] ?? 0),
+          uv: Number((w.hourly.uv_index?.[idx] ?? 0).toFixed(1)),
+          code: w.hourly.weather_code?.[idx] ?? 0,
+          aqi: Math.round((aIdx >= 0 ? a.hourly.us_aqi?.[aIdx] : a.current.us_aqi) ?? 40),
+        });
+      }
+
+      const curHour = hourly[0] || {};
+      const dataset = {
+        source: 'live',
+        updatedAt: new Date().toISOString(),
+        current: {
+          temp: Math.round(w.current.temperature_2m ?? 18),
+          feels: Math.round(w.current.apparent_temperature ?? w.current.temperature_2m ?? 18),
+          humidity: Math.round(w.current.relative_humidity_2m ?? 50),
+          wind: Math.round(w.current.wind_speed_10m ?? 6),
+          cloud: Math.round(w.current.cloud_cover ?? 20),
+          visibility: curHour.visibility ?? 12000,
+          uv: Math.round(curHour.uv ?? w.daily.uv_index_max?.[0] ?? 4),
+          code: w.current.weather_code ?? 0,
+          precip: Number((w.current.precipitation ?? 0).toFixed(1)),
+          rainProb: curHour.rainProb ?? 0,
+          aqi: Math.round(a.current.us_aqi ?? 45),
+          pm25: Math.round(a.current.pm2_5 ?? 12),
+          pm10: Math.round(a.current.pm10 ?? 22),
+        },
+        hourly,
+        daily: w.daily.time.map((dt, i) => ({
+          date: dt,
+          tempMax: Math.round(w.daily.temperature_2m_max?.[i] ?? 20),
+          tempMin: Math.round(w.daily.temperature_2m_min?.[i] ?? 10),
+          rainProbMax: Math.round(w.daily.precipitation_probability_max?.[i] ?? 0),
+          code: w.daily.weather_code?.[i] ?? 0,
+          sunrise: w.daily.sunrise?.[i] || dt + 'T06:45:00',
+          sunset: w.daily.sunset?.[i] || dt + 'T17:15:00',
+        })),
+      };
+
+      state.data = dataset;
+      state.selectedHourIdx = 0;
+      try { localStorage.setItem(CACHE_PREFIX + city.id, JSON.stringify(dataset)); } catch { /* ignore */ }
+    } catch {
+      state.apiFailed = true;
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(CACHE_PREFIX + city.id)); } catch { /* ignore */ }
+      if (cached) {
+        state.data = { ...cached, source: 'cached' };
+      } else {
+        state.data = { ...buildSimulatedDataset('clear', city), source: 'cached' };
+      }
+      state.selectedHourIdx = 0;
+    } finally {
+      state.loading = false;
+      render();
+    }
+  }
+
+  async function searchCities(query) {
+    const q = query.trim();
+    if (q.length < 2) {
+      state.searchResults = [];
+      state.searchOpen = false;
+      renderSearchResults();
+      return;
+    }
+    const localHits = CITIES.filter((c) =>
+      c.name.toLowerCase().includes(q.toLowerCase()) || (c.nameNp && c.nameNp.includes(q))
+    );
+    try {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error();
+      const json = await res.json();
+      const remoteHits = (json.results || []).map((r) => ({
+        id: `geo_${r.id}`,
+        name: r.name,
+        nameNp: r.name,
+        region: [r.admin1, r.country].filter(Boolean).join(', '),
+        elevation: Math.round(r.elevation ?? 1200),
+        lat: r.latitude,
+        lon: r.longitude,
+      }));
+      const merged = [...localHits];
+      remoteHits.forEach((rh) => {
+        if (!merged.some((m) => m.name.toLowerCase() === rh.name.toLowerCase())) merged.push(rh);
+      });
+      state.searchResults = merged.slice(0, 6);
+    } catch {
+      state.searchResults = localHits;
+    }
+    state.searchOpen = true;
+    renderSearchResults();
+  }
+
+  function renderSearchResults() {
+    const box = document.getElementById('search-results');
+    if (!box) return;
+    if (!state.searchOpen || !state.searchQuery.trim()) {
+      box.innerHTML = '';
+      box.style.display = 'none';
+      return;
+    }
+    box.style.display = 'block';
+    if (!state.searchResults.length) {
+      box.innerHTML = `<div class="search-empty">${escapeHtml(t('noResults'))}</div>`;
+      return;
+    }
+    box.innerHTML = state.searchResults.map((c, idx) => `
+      <button class="search-item" data-pick-idx="${idx}" type="button">
+        <strong>${escapeHtml(cityLabel(c))}</strong>
+        <span>${escapeHtml(c.region || '')} · ${n(c.elevation)}m</span>
+      </button>
+    `).join('');
+  }
+
+  function useGeolocation() {
+    if (!navigator.geolocation) {
+      showToast(t('locError'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        state.city = {
+          id: 'my_location',
+          name: 'My Location',
+          nameNp: 'मेरो स्थान',
+          region: `${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)}`,
+          elevation: 1350,
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+        };
+        state.simMode = 'live';
+        state.checkedGear = {};
+        savePrefs();
+        showToast(t('locFound'));
+        fetchForecast(state.city);
+      },
+      () => showToast(t('locError')),
+      { timeout: 7000 }
+    );
+  }
+
+  function copyWithFallback(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  function legacyCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function buildShareText(evalRes) {
+    const cur = state.data.current;
+    const wInfo = weatherInfo(cur.code);
+    const aqiCat = aqiCategory(cur.aqi);
+    const dateStr = formatDisplayDate(new Date(), state.calendar, state.lang);
+    const winStr = evalRes.bestWindow
+      ? `${formatHourShort(evalRes.bestWindow.start)} – ${formatHourShort(evalRes.bestWindow.end)}`
+      : t('bestWindowNone');
+
+    return [
+      `🏔️ ${t('brand')} — ${cityLabel(state.city)} (${n(state.city.elevation)}m)`,
+      `📅 ${dateStr}`,
+      `✅ ${t(evalRes.verdictKey)} (${n(evalRes.score)}/${n(100)})`,
+      `🌡️ ${formatTemp(cur.temp, state.unit, state.lang)} · ${t(wInfo.key)}`,
+      `💨 AQI: ${n(cur.aqi)} (${t(aqiCat.key)})`,
+      `🌧️ ${t('rainChance')}: ${n(evalRes.rainRisk)}%`,
+      `⛰️ ${t('mountainView')}: ${n(evalRes.viewProb)}%`,
+      `⏰ ${t('bestWindowTitle')}: ${winStr}`,
+    ].join('\n');
+  }
+
+  function speakVerdict(evalRes) {
+    if (!('speechSynthesis' in window)) {
+      showToast(t('speechUnsupported'));
+      return;
+    }
+    if (state.speaking) {
+      stopSpeaking();
+      render();
+      return;
+    }
+    const cur = state.data.current;
+    const aqiCat = aqiCategory(cur.aqi);
+    const text = state.lang === 'np'
+      ? `${cityLabel(state.city)}। ट्रेक स्कोर १०० मा ${evalRes.score}। ${t(evalRes.verdictKey)}। वायु गुणस्तर ${cur.aqi}, ${t(aqiCat.key)}। वर्षाको सम्भावना ${evalRes.rainRisk} प्रतिशत।`
+      : `${cityLabel(state.city)}. Trek score ${evalRes.score} out of 100. ${t(evalRes.verdictKey)}. Air quality is ${cur.aqi}, ${t(aqiCat.key)}. Rain chance is ${evalRes.rainRisk} percent.`;
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = state.lang === 'np' ? 'ne-NP' : 'en-US';
+    utter.rate = 0.98;
+    utter.onend = () => { state.speaking = false; render(); };
+    utter.onerror = () => { state.speaking = false; render(); };
+    state.speaking = true;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+    render();
+  }
+
+  function buildChartSVG(hourly, bestWindow) {
+    const W = 680;
+    const H = 205;
+    const padL = 36;
+    const padR = 36;
+    const padT = 18;
+    const padB = 34;
+    const innerW = W - padL - padR;
+    const innerH = H - padT - padB;
+    const stepX = innerW / Math.max(1, hourly.length - 1);
+    const barW = Math.max(8, stepX * 0.56);
+    const maxAqi = Math.max(120, ...hourly.map((h) => h.aqi));
+
+    const yRain = (p) => padT + innerH - (Math.min(100, Math.max(0, p)) / 100) * innerH;
+    const yAqi = (a) => padT + innerH - (Math.min(maxAqi, Math.max(0, a)) / maxAqi) * innerH;
+
+    let bestBand = '';
+    if (bestWindow) {
+      const bx = padL + bestWindow.startIdx * stepX - barW / 2 - 2;
+      const bw = (bestWindow.endIdx - bestWindow.startIdx) * stepX + barW + 4;
+      bestBand = `<rect x="${bx}" y="${padT}" width="${bw}" height="${innerH}" rx="8" fill="rgba(16,185,129,0.13)" stroke="rgba(16,185,129,0.45)" stroke-dasharray="4 3" />`;
+    }
+
+    const gridLines = [0, 50, 100].map((v) => {
+      const y = yRain(v);
+      return `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity="0.09" />`
+        + `<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.55">${n(v)}%</text>`;
+    }).join('');
+
+    const aqiTicks = [0, Math.round(maxAqi / 2), maxAqi].map((v) => {
+      const y = yAqi(v);
+      return `<text x="${W - padR + 6}" y="${y + 4}" text-anchor="start" font-size="10" fill="#f59e0b" opacity="0.85">${n(v)}</text>`;
+    }).join('');
+
+    const bars = hourly.map((h, i) => {
+      const x = padL + i * stepX - barW / 2;
+      const y = yRain(h.rainProb);
+      const active = i === state.selectedHourIdx;
+      return `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, padT + innerH - y)}" rx="4" fill="var(--rain)" fill-opacity="${active ? '0.9' : '0.35'}" />`;
+    }).join('');
+
+    const aqiPoints = hourly.map((h, i) => `${padL + i * stepX},${yAqi(h.aqi)}`).join(' ');
+    const dotsAndHits = hourly.map((h, i) => {
+      const cx = padL + i * stepX;
+      const cy = yAqi(h.aqi);
+      const active = i === state.selectedHourIdx;
+      const label = i % 3 === 0
+        ? `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="10" font-weight="${active ? 800 : 600}" fill="currentColor" opacity="${active ? 1 : 0.6}">${formatHourShort(h.time)}</text>`
+        : '';
+      return `<circle cx="${cx}" cy="${cy}" r="${active ? 5.2 : 2.8}" fill="${aqiCategory(h.aqi).color}" stroke="var(--surface-solid)" stroke-width="${active ? 2 : 1}" />`
+        + label
+        + `<rect class="hour-hit" tabindex="0" role="button" aria-label="${formatHourShort(h.time)}: ${n(h.rainProb)}% rain, AQI ${n(h.aqi)}" x="${cx - stepX / 2}" y="${padT}" width="${stepX}" height="${innerH + padB}" fill="transparent" data-hour-idx="${i}" />`;
+    }).join('');
+
+    return `
+      <svg class="chart-svg" viewBox="0 0 ${W} ${H}" aria-label="${escapeHtml(t('chartTitle'))}">
+        ${bestBand}
+        ${gridLines}
+        ${aqiTicks}
+        ${bars}
+        <polyline fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${aqiPoints}" />
+        ${dotsAndHits}
+      </svg>
+    `;
+  }
+
+  function render() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    document.documentElement.lang = state.lang === 'np' ? 'ne' : 'en';
+
+    const data = state.data;
+    if (!data) {
+      rootEl.innerHTML = `<div class="card loading-banner">🏔️ ${t('loading')}</div>`;
+      return;
+    }
+
+    const cur = data.current;
+    const evalRes = evaluateTrek(data);
+    const wInfo = weatherInfo(cur.code);
+    const aqiCat = aqiCategory(cur.aqi);
+    const dateStr = formatDisplayDate(new Date(), state.calendar, state.lang);
+    const updatedStr = formatTime(data.updatedAt);
+
+    const circumference = 2 * Math.PI * 52;
+    const dashOffset = circumference * (1 - evalRes.score / 100);
+    const gaugeColor = evalRes.level === 'good' ? 'var(--good)' : evalRes.level === 'moderate' ? 'var(--moderate)' : 'var(--bad)';
+
+    const clearLabel = cur.cloud <= 25 ? t('clearYes') : cur.cloud <= 55 ? t('clearPartly') : cur.cloud <= 80 ? t('clearCloudy') : t('clearOvercast');
+    const rainHeadline = evalRes.rainStatus === 'yes' ? t('rainYes') : evalRes.rainStatus === 'maybe' ? t('rainMaybe') : t('rainNo');
+    const rainLevel = evalRes.rainStatus === 'yes' ? 'bad' : evalRes.rainStatus === 'maybe' ? 'moderate' : 'good';
+    const visKm = (cur.visibility / 1000).toFixed(1);
+    const selHour = data.hourly[state.selectedHourIdx] || data.hourly[0];
+    const packedCount = evalRes.gear.filter((g) => state.checkedGear[g.id]).length;
+
+    const sourceClass = data.source === 'live' ? 'source-live' : data.source === 'cached' ? 'source-cached' : 'source-simulation';
+    const sourceText = data.source === 'live' ? t('live') : data.source === 'cached' ? t('cached') : t('simulation');
+    const dayNamesShort = state.lang === 'np' ? DAYS_NP : DAYS_EN;
+
+    const altitudeNote = state.city.elevation >= 2500
+      ? `<div class="altitude-tip">⚠️ <span>${t('altitudeHigh')}</span></div>`
+      : state.city.elevation >= 1800
+        ? `<div class="altitude-tip">⛰️ <span>${t('altitudeMod')}</span></div>`
+        : '';
+
+    rootEl.innerHTML = `
+      <header class="header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">🏔️</div>
+          <div>
+            <h1>${t('brand')}</h1>
+            <p>${t('subtitle')}</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="date-pill" id="cal-toggle" type="button" title="Toggle AD / BS">
+            <span class="cal-tag">${state.calendar}</span>
+            <span>${dateStr}</span>
+          </button>
+
+          <div class="toggle-group" role="group" aria-label="Language">
+            <button class="toggle-btn ${state.lang === 'en' ? 'active' : ''}" data-lang="en" type="button">EN</button>
+            <button class="toggle-btn ${state.lang === 'np' ? 'active' : ''}" data-lang="np" type="button">नेपाली</button>
+          </div>
+
+          <div class="toggle-group" role="group" aria-label="Temperature Unit">
+            <button class="toggle-btn ${state.unit === 'C' ? 'active' : ''}" data-unit="C" type="button">°C</button>
+            <button class="toggle-btn ${state.unit === 'F' ? 'active' : ''}" data-unit="F" type="button">°F</button>
+          </div>
+
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+            ${state.theme === 'dark' ? '☀️' : '🌙'}
+          </button>
+        </div>
+      </header>
+
+      ${state.apiFailed && state.simMode === 'live' ? `
+        <div class="offline-banner" role="alert">
+          <span>📡 ${t('offlineNotice')}</span>
+          <button class="sim-btn" id="retry-btn" type="button">↻ ${t('retry')}</button>
+        </div>
+      ` : ''}
+
+      <section class="toolbar">
+        <div class="toolbar-row">
+          <div class="search-wrap" id="search-wrap">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input id="search-input" class="search-input" type="text" placeholder="${escapeHtml(t('searchPlaceholder'))}" value="${escapeHtml(state.searchQuery)}" autocomplete="off" aria-label="${escapeHtml(t('searchPlaceholder'))}" />
+            <div id="search-results" class="search-results" style="display:none"></div>
+          </div>
+
+          <div class="presets">
+            ${CITIES.map((c) => `
+              <button class="preset-btn ${state.city.id === c.id ? 'active' : ''}" data-city-id="${c.id}" type="button">
+                ${escapeHtml(cityLabel(c))}<small>${n(c.elevation)}m</small>
+              </button>
+            `).join('')}
+            <button class="icon-btn" id="geo-btn" type="button">📍 ${t('useLocation')}</button>
+          </div>
+        </div>
+
+        <div class="status-bar">
+          <div class="status-left">
+            <span class="source-badge ${sourceClass}"><span class="dot"></span>${sourceText}</span>
+            <span class="meta-time">${t('updated')}: ${updatedStr}</span>
+            <button class="sim-btn" id="refresh-btn" type="button">↻ ${t('refresh')}</button>
+            ${state.loading ? `<span class="meta-time" style="color:var(--primary);font-weight:700">${t('loading')}</span>` : ''}
+          </div>
+
+          <div class="sim-group">
+            <span class="sim-label">${t('simLabel')}</span>
+            <button class="sim-btn ${state.simMode === 'live' ? 'active' : ''}" data-sim="live" type="button">${t('simLive')}</button>
+            <button class="sim-btn ${state.simMode === 'clear' ? 'active' : ''}" data-sim="clear" type="button">☀️ ${t('simClear')}</button>
+            <button class="sim-btn ${state.simMode === 'rain' ? 'active' : ''}" data-sim="rain" type="button">🌧️ ${t('simRain')}</button>
+            <button class="sim-btn ${state.simMode === 'smog' ? 'active' : ''}" data-sim="smog" type="button">🌫️ ${t('simSmog')}</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card hero">
+        <div class="hero-left">
+          <div class="gauge" aria-label="${t('trekScore')} ${evalRes.score} out of 100">
+            <svg viewBox="0 0 126 126">
+              <circle class="gauge-bg" cx="63" cy="63" r="52"></circle>
+              <circle class="gauge-fg" cx="63" cy="63" r="52" stroke="${gaugeColor}" stroke-dasharray="${circumference}" stroke-dashoffset="${dashOffset}"></circle>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-num">${n(evalRes.score)}</div>
+              <div class="gauge-sub">${t('outOf')}</div>
+            </div>
+          </div>
+
+          <div>
+            <span class="verdict-chip lvl-${evalRes.level}">🥾 ${t('trekScore')}</span>
+            <h2 class="hero-title">${t(evalRes.verdictKey)}</h2>
+            <p class="hero-reason">${t(evalRes.reasonKey)}</p>
+            <div class="window-pill">
+              ⏰ <span>${t('bestWindowTitle')}: ${evalRes.bestWindow
+                ? `${formatHourShort(evalRes.bestWindow.start)} – ${formatHourShort(evalRes.bestWindow.end)} (${n(evalRes.bestWindow.score)}/${n(100)})`
+                : t('bestWindowNone')}</span>
+            </div>
+            ${altitudeNote}
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="temp-row">
+            <div class="temp-main">
+              <span class="temp-icon" aria-hidden="true">${wInfo.icon}</span>
+              <div>
+                <div class="temp-val">${formatTemp(cur.temp, state.unit, state.lang)}</div>
+                <div style="font-size:0.82rem;color:var(--text-subtle);font-weight:600">${t(wInfo.key)}</div>
+              </div>
+            </div>
+            <div class="temp-meta">
+              <div><strong>${escapeHtml(cityLabel(state.city))}</strong></div>
+              <div>${t('elevation')}: <strong>${n(state.city.elevation)}m</strong></div>
+              <div>${t('feelsLike')}: <strong>${formatTemp(cur.feels, state.unit, state.lang)}</strong></div>
+            </div>
+          </div>
+
+          <div class="breakdown">
+            ${[
+              [t('subAqi'), evalRes.breakdown.aqi, '#10b981'],
+              [t('subRain'), evalRes.breakdown.rain, '#3b82f6'],
+              [t('subClear'), evalRes.breakdown.clear, '#0ea5e9'],
+              [t('subComfort'), evalRes.breakdown.comfort, '#f59e0b'],
+            ].map(([label, val, col]) => `
+              <div class="b-item">
+                <label><span>${label}</span><strong>${n(val)}</strong></label>
+                <div class="b-track"><div class="b-fill" style="width:${val}%;background:${col}"></div></div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="action-row">
+            <button class="share-btn" id="share-btn" type="button">📤 ${t('shareBrief')}</button>
+            <button class="listen-btn ${state.speaking ? 'speaking' : ''}" id="listen-btn" type="button">
+              ${state.speaking ? `⏹ ${t('stopListen')}` : `🔊 ${t('listenBrief')}`}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-4">
+        <article class="card stat-card">
+          <div class="stat-head"><span>${t('cardAqi')}</span><span>💨</span></div>
+          <div class="stat-value" style="color:${aqiCat.color}">${n(cur.aqi)} <small style="font-size:0.8rem;color:var(--text-subtle);font-weight:600">US AQI</small></div>
+          <span class="badge lvl-${aqiCat.level}">${t(aqiCat.key)}</span>
+          <div class="mini-bar"><div style="width:${Math.min(100, (cur.aqi / 250) * 100)}%;background:${aqiCat.color}"></div></div>
+          <div class="stat-rows">
+            <div class="stat-row"><span>PM2.5</span><strong>${n(cur.pm25)} µg/m³</strong></div>
+            <div class="stat-row"><span>PM10</span><strong>${n(cur.pm10)} µg/m³</strong></div>
+          </div>
+        </article>
+
+        <article class="card stat-card">
+          <div class="stat-head"><span>${t('cardRain')}</span><span>🌧️</span></div>
+          <div class="stat-value small-text">${rainHeadline}</div>
+          <span class="badge lvl-${rainLevel}">${t('rainChance')}: ${n(evalRes.rainRisk)}%</span>
+          <div class="mini-bar"><div style="width:${evalRes.rainRisk}%;background:var(--rain)"></div></div>
+          <div class="stat-rows">
+            <div class="stat-row"><span>${t('rainAmount')}</span><strong>${n(cur.precip)} mm</strong></div>
+            <div class="stat-row"><span>${t('nextRain')}</span><strong>${evalRes.nextRainHour ? formatHourShort(evalRes.nextRainHour.time) : t('noRain24')}</strong></div>
+          </div>
+        </article>
+
+        <article class="card stat-card">
+          <div class="stat-head"><span>${t('cardClear')}</span><span>⛰️</span></div>
+          <div class="stat-value small-text">${clearLabel}</div>
+          <span class="badge ${evalRes.viewProb >= 65 ? 'lvl-good' : evalRes.viewProb >= 40 ? 'lvl-moderate' : 'lvl-bad'}">${t('mountainView')}: ${n(evalRes.viewProb)}%</span>
+          <div class="mini-bar"><div style="width:${evalRes.viewProb}%;background:var(--primary)"></div></div>
+          <div class="stat-rows">
+            <div class="stat-row"><span>${t('cloudCover')}</span><strong>${n(cur.cloud)}%</strong></div>
+            <div class="stat-row"><span>${t('visibility')}</span><strong>${n(visKm)} km</strong></div>
+          </div>
+        </article>
+
+        <article class="card stat-card">
+          <div class="stat-head"><span>${t('cardSun')}</span><span>🌅</span></div>
+          <div class="stat-value small-text">${formatDaylightLeft(data.daily[0].sunset)}</div>
+          <span class="badge lvl-good">${t('daylightLeft')}</span>
+          <div class="stat-rows">
+            <div class="stat-row"><span>${t('sunrise')} / ${t('sunset')}</span><strong>${formatTime(data.daily[0].sunrise)} · ${formatTime(data.daily[0].sunset)}</strong></div>
+            <div class="stat-row"><span>${t('wind')} · ${t('humidity')}</span><strong>${n(cur.wind)} km/h · ${n(cur.humidity)}%</strong></div>
+            <div class="stat-row"><span>${t('uv')}</span><strong>${n(cur.uv)}</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="grid-mid">
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>${t('chartTitle')}</h2>
+              <div class="section-sub">${t('chartHint')}</div>
+            </div>
+            <div class="legend">
+              <span><i class="swatch" style="background:var(--rain);opacity:0.65"></i>${t('chartRain')}</span>
+              <span><i class="swatch" style="background:#f59e0b"></i>${t('chartAqi')}</span>
+              <span><i class="swatch" style="background:rgba(16,185,129,0.45)"></i>${t('chartBest')}</span>
+            </div>
+          </div>
+          <div class="chart-box">${buildChartSVG(data.hourly, evalRes.bestWindow)}</div>
+          ${selHour ? `
+            <div class="hour-readout">
+              <span><strong>${formatHourShort(selHour.time)}</strong> · ${weatherInfo(selHour.code).icon} ${t(weatherInfo(selHour.code).key)}</span>
+              <span>🌡️ <strong>${formatTemp(selHour.temp, state.unit, state.lang)}</strong></span>
+              <span>🌧️ <strong>${n(selHour.rainProb)}%</strong></span>
+              <span>💨 AQI <strong>${n(selHour.aqi)}</strong></span>
+              <span>☁️ <strong>${n(selHour.cloud)}%</strong></span>
+            </div>
+          ` : ''}
+        </article>
+
+        <article class="card">
+          <div class="section-head">
+            <div>
+              <h2>${t('gearTitle')}</h2>
+              <div class="section-sub">${t('gearSubtitle')}</div>
+            </div>
+            <div class="gear-head-actions">
+              <span class="badge lvl-good">${n(packedCount)}/${n(evalRes.gear.length)} ${t('packed')}</span>
+              ${packedCount > 0 ? `<button class="reset-btn" id="reset-gear-btn" type="button">${t('resetChecklist')}</button>` : ''}
+            </div>
+          </div>
+          <div class="gear-list">
+            ${evalRes.gear.map((g) => {
+              const checked = !!state.checkedGear[g.id];
+              return `
+                <button class="gear-item ${checked ? 'checked' : ''}" data-gear-id="${g.id}" type="button" aria-pressed="${checked}">
+                  <span class="gear-check">${checked ? '✓' : ''}</span>
+                  <span>${g.icon} ${t(g.key)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>${t('outlookTitle')}</h2>
+        </div>
+        <div class="outlook-grid">
+          ${data.daily.map((d, i) => {
+            const dw = new Date(d.date + 'T12:00:00');
+            const dInfo = weatherInfo(d.code);
+            const lvl = d.rainProbMax >= 55 ? 'bad' : d.rainProbMax >= 30 ? 'moderate' : 'good';
+            const badgeText = lvl === 'good' ? t('badgeGo') : lvl === 'moderate' ? t('badgeCaution') : t('badgeAvoid');
+            return `
+              <div class="day-card">
+                <div class="day-name">${i === 0 ? t('today') : dayNamesShort[dw.getDay()]}</div>
+                <div class="day-icon">${dInfo.icon}</div>
+                <div class="day-temp">${formatTemp(d.tempMax, state.unit, state.lang)}<span>${formatTemp(d.tempMin, state.unit, state.lang)}</span></div>
+                <div class="day-rain">💧 ${n(d.rainProbMax)}%</div>
+                <span class="badge lvl-${lvl}">${badgeText}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+
+      <footer class="footer">${t('footerNote')}</footer>
+    `;
+
+    bindEvents(evalRes);
+    renderSearchResults();
+  }
+
+  function bindEvents(evalRes) {
+    document.getElementById('cal-toggle')?.addEventListener('click', () => {
+      state.calendar = state.calendar === 'BS' ? 'AD' : 'BS';
+      savePrefs();
+      render();
+    });
+
+    document.querySelectorAll('[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopSpeaking();
+        state.lang = btn.dataset.lang;
+        savePrefs();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-unit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.unit = btn.dataset.unit;
+        savePrefs();
+        render();
+      });
+    });
+
+    document.getElementById('theme-toggle')?.addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      savePrefs();
+      render();
+    });
+
+    document.querySelectorAll('[data-city-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const c = CITIES.find((x) => x.id === btn.dataset.cityId);
+        if (c) {
+          state.city = c;
+          state.checkedGear = {};
+          savePrefs();
+          fetchForecast(c);
+        }
+      });
+    });
+
+    document.getElementById('geo-btn')?.addEventListener('click', useGeolocation);
+    document.getElementById('refresh-btn')?.addEventListener('click', () => fetchForecast(state.city));
+    document.getElementById('retry-btn')?.addEventListener('click', () => {
+      state.simMode = 'live';
+      fetchForecast(state.city);
+    });
+
+    document.querySelectorAll('[data-sim]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.simMode = btn.dataset.sim;
+        state.checkedGear = {};
+        fetchForecast(state.city);
+      });
+    });
+
+    document.querySelectorAll('[data-gear-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.gearId;
+        state.checkedGear[id] = !state.checkedGear[id];
+        render();
+      });
+    });
+
+    document.getElementById('reset-gear-btn')?.addEventListener('click', () => {
+      state.checkedGear = {};
+      render();
+    });
+
+    document.querySelectorAll('[data-hour-idx]').forEach((el) => {
+      const idx = Number(el.dataset.hourIdx);
+      el.addEventListener('click', () => {
+        state.selectedHourIdx = idx;
+        render();
+      });
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          state.selectedHourIdx = idx;
+          render();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          state.selectedHourIdx = Math.min(state.data.hourly.length - 1, idx + 1);
+          render();
+          document.querySelector(`[data-hour-idx="${state.selectedHourIdx}"]`)?.focus();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          state.selectedHourIdx = Math.max(0, idx - 1);
+          render();
+          document.querySelector(`[data-hour-idx="${state.selectedHourIdx}"]`)?.focus();
+        }
+      });
+    });
+
+    document.getElementById('share-btn')?.addEventListener('click', async () => {
+      const ok = await copyWithFallback(buildShareText(evalRes));
+      showToast(ok ? t('copied') : t('copyFail'));
+    });
+
+    document.getElementById('listen-btn')?.addEventListener('click', () => speakVerdict(evalRes));
+
+    const input = document.getElementById('search-input');
+    input?.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => searchCities(state.searchQuery), 260);
+    });
+    input?.addEventListener('focus', () => {
+      if (state.searchResults.length > 0 && state.searchQuery.trim()) {
+        state.searchOpen = true;
+        renderSearchResults();
+      }
+    });
+
+    document.getElementById('search-results')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick-idx]');
+      if (!btn) return;
+      const picked = state.searchResults[Number(btn.dataset.pickIdx)];
+      if (picked) {
+        state.city = picked;
+        state.searchQuery = '';
+        state.searchResults = [];
+        state.searchOpen = false;
+        state.simMode = 'live';
+        state.checkedGear = {};
+        savePrefs();
+        fetchForecast(picked);
+      }
+    });
+  }
+
+  // Global UX: close search dropdown on outside click or Escape
+  document.addEventListener('click', (e) => {
+    if (state.searchOpen && !e.target.closest('#search-wrap')) {
+      state.searchOpen = false;
+      renderSearchResults();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.searchOpen) {
+      state.searchOpen = false;
+      renderSearchResults();
+    }
+  });
+
+  // Boot
+  fetchForecast(state.city);
+})();
+
+</script>
+</body>
+</html>
+
